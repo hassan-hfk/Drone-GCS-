@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# GCS runtime files
+logs/*
+!logs/.gitkeep
+recording/
+*.jsonl
+
+# Video files
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# SSH / credentials (never commit these)
+*.key
+*.pem
+*.pub
+
+# QSettings (OS-managed)
+*.conf
+*.plist
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/

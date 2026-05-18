@@ -1,0 +1,5 @@
+PyQt6>=6.6
+opencv-python>=4.8
+numpy>=1.24,<2.0   # keep <2.0 to match the drone-side Jetson environment
+pyserial>=3.5
+pymavlink>=2.4   # MAVLink protocol for drone link

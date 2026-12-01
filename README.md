@@ -2,6 +2,32 @@
 
 Ground Control Station for the drone tracking system. Cross-platform PyQt6 application.
 
+<p align="center">
+  <img src="docs/gcs_screenshot.jpg" width="900" alt="Drone GCS playing recorded on-board footage"/>
+  <br/><i>The GCS playing recorded on-board drone footage. The right panel shows link, tracker, drone and target-picture controls; telemetry fields fill in once a drone is connected.</i>
+</p>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Drone
+        JET[Jetson tracker<br/>click / photo modes] --> FC[Pixhawk]
+        JET --> VTX[Video out]
+    end
+    subgraph GCS[Ground Control Station - PyQt6]
+        VID[Video panel<br/>capture card or file] --> CLICK[Click-to-track]
+        TEL[Telemetry panels<br/>tracker / FC / controller]
+        TGT[Target picture upload]
+        REC[Recorder<br/>video + telemetry]
+    end
+    VTX -->|analog / capture card| VID
+    CLICK -->|MAVLink| RADIO((Telemetry radio<br/>or UDP for SITL))
+    TGT -->|MAVLink| RADIO
+    RADIO <--> FC
+    RADIO --> TEL
+```
+
 ## What It Does
 
 - Displays live video from the drone (capture card or video file for testing)

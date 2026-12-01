@@ -1,5 +1,7 @@
 # Drone GCS
 
+> The operator's ground control station for a vision-tracking drone.
+
 Ground Control Station for the drone tracking system. Cross-platform PyQt6 application.
 
 <p align="center">
@@ -7,7 +9,30 @@ Ground Control Station for the drone tracking system. Cross-platform PyQt6 appli
   <br/><i>The GCS playing recorded on-board drone footage. The right panel shows link, tracker, drone and target-picture controls; telemetry fields fill in once a drone is connected.</i>
 </p>
 
-## Architecture
+**Contents:** [At a glance](#at-a-glance) · [Technical overview](#technical-overview) · [In depth](#in-depth) · [Getting started](#getting-started)
+
+---
+
+## At a glance
+
+**What it is.** A cross-platform desktop ground control station. It shows the drone's live video, lets the operator click a target or upload a target photo, talks to the drone over MAVLink, and records video and telemetry for review.
+
+**Why it matters.** The on-board tracker needs a human in the loop to choose targets and supervise. This is that interface, designed for field use with a telemetry radio and a video capture card.
+
+**Highlights**
+
+- Click-to-track and upload-picture target modes
+- MAVLink over serial telemetry radio or UDP for SITL
+- Live tracker, flight-controller and autonomous-controller state panels
+- Video + telemetry recording, event log, fake and null transports for testing without hardware
+
+**Stack:** Python, PyQt6, pymavlink, OpenCV, pyserial
+
+---
+
+## Technical overview
+
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -28,7 +53,7 @@ flowchart LR
     RADIO --> TEL
 ```
 
-## What It Does
+### What It Does
 
 - Displays live video from the drone (capture card or video file for testing)
 - Captures clicks on the video for click-and-track mode
@@ -41,7 +66,7 @@ flowchart LR
 - **Records** video + telemetry to disk for post-flight review
 - Logs all events with timestamps
 
-## What It Does NOT Do (Yet)
+### What It Does NOT Do (Yet)
 
 - **Hardware integration not yet tested.** The MAVLink code is verified by
   unit test + loopback, but connection to a real Pixhawk + telemetry radio
@@ -52,57 +77,7 @@ flowchart LR
   `drone/recording/frame_id_overlay.py` — when ready, copy it to
   `gcs/recording/` and hook it into `_on_video_click`.
 
-## Install
-
-Requires Python 3.9+.
-
-```bash
-pip install -r requirements.txt
-```
-
-## Run
-
-```bash
-python3 main.py
-```
-
-Default transport is **MAVLink** — you'll need to click Connect after
-choosing a port/baud in the connection panel.
-
-Optional flags:
-
-```bash
-# Auto-open a video file at startup
-python3 main.py --source path/to/video.mp4
-
-# Auto-open a camera (camera index)
-python3 main.py --source 0
-
-# Use a fake transport that simulates a "connected" drone for UI testing
-# (clicks generate fake replies, target loads pretend to succeed/fail)
-python3 main.py --fake
-
-# Use NullTransport (no link at all, completely offline)
-python3 main.py --null
-
-# Pre-fill the connection panel port (handy for SITL)
-python3 main.py --mavlink-port udp:127.0.0.1:14550
-```
-
-### Connecting to a real drone
-- Plug the GCS-side telemetry radio into USB
-- In the connection panel, pick the port (often `/dev/ttyUSB0` on Linux,
-  `COMx` on Windows) and baud rate (`57600` for 57600-baud radios)
-- Click **Connect**. Within 5 seconds you should see "Transport connected"
-  in the log and the link indicator goes green
-
-### Connecting to SITL
-- Run ArduPilot SITL with output forwarded to `udp:127.0.0.1:14550`
-- In the connection panel pick `udp:127.0.0.1:14550 (SITL)` from the
-  port dropdown
-- Click Connect
-
-## Layout
+### Layout
 
 ```
 +---------------------------------------------------------------+
@@ -130,53 +105,7 @@ python3 main.py --mavlink-port udp:127.0.0.1:14550
 +---------------------------------------------------------------+
 ```
 
-## How To Use
-
-1. **Open a video source** — toolbar → "Open Video…" or "Open Camera 0"
-   (or wait for the capture-card video to come up if you have a real link)
-2. **Connect** — pick a serial port and baud rate, click Connect
-3. **Click in the video** — sends a CLICK command. Tracker should lock.
-4. **Ctrl+Click** — forces generic mode (skips COCO detection)
-5. **Load a target picture** — type filename (e.g. `red_car.jpg`) and click Load.
-   Drone reads the file from the targets directory configured in `config.py`.
-6. **Reset Track** — cancels current track
-7. **Arm Controller** — enables the autonomous IBVS+PNG controller. The
-   controller will only engage when (a) tracker is in TRACKING state AND
-   (b) ArduPilot is in GUIDED mode. Otherwise stays in STANDBY.
-8. **Record** — toggles disk recording on the GCS side (independent of
-   any drone-side recording)
-9. **ABORT** — emergency stop. Also disarms the controller. Drone falls
-   back to whatever ArduPilot does on GUIDED-stream-loss (usually LOITER).
-
-## Keyboard Shortcuts
-
-- `Space` — pause/resume video
-- `Ctrl+O` — open video file
-- `Click` — send click command
-- `Ctrl+Click` — send click forcing generic mode
-
-## Configuration
-
-Edit `config.py` to change:
-- Default targets directory (path on drone's onboard computer)
-- Default theme
-- Window dimensions
-- Default baud rate / available baud rates
-- Logs directory
-
-## Settings Persistence
-
-These are remembered across runs (stored via QSettings):
-- Theme choice (dark/light)
-- Recent target filenames
-- Last directory used for "Open Video"
-
-Settings location depends on OS:
-- **Linux**: `~/.config/DroneGCS/DroneGCS.conf`
-- **Windows**: Registry under `HKEY_CURRENT_USER\Software\DroneGCS\DroneGCS`
-- **macOS**: `~/Library/Preferences/com.DroneGCS.DroneGCS.plist`
-
-## Project Structure
+### Project Structure
 
 ```
 gcs/
@@ -208,7 +137,39 @@ The dialect file in `transport/mavlink_dialect.py` must remain byte-identical
 to its sibling on the drone side. Both ends import from this single source
 of truth for command IDs, NVF names, and STATUSTEXT prefixes.
 
-## Cross-Platform Notes
+---
+
+## In depth
+
+### Keyboard Shortcuts
+
+- `Space` — pause/resume video
+- `Ctrl+O` — open video file
+- `Click` — send click command
+- `Ctrl+Click` — send click forcing generic mode
+
+### Configuration
+
+Edit `config.py` to change:
+- Default targets directory (path on drone's onboard computer)
+- Default theme
+- Window dimensions
+- Default baud rate / available baud rates
+- Logs directory
+
+### Settings Persistence
+
+These are remembered across runs (stored via QSettings):
+- Theme choice (dark/light)
+- Recent target filenames
+- Last directory used for "Open Video"
+
+Settings location depends on OS:
+- **Linux**: `~/.config/DroneGCS/DroneGCS.conf`
+- **Windows**: Registry under `HKEY_CURRENT_USER\Software\DroneGCS\DroneGCS`
+- **macOS**: `~/Library/Preferences/com.DroneGCS.DroneGCS.plist`
+
+### Cross-Platform Notes
 
 - All paths use `pathlib.Path`
 - No Linux-specific Qt features
@@ -221,7 +182,7 @@ Tested on:
 - [ ] Windows 10/11
 - [ ] macOS
 
-## Troubleshooting
+### Troubleshooting
 
 **"No serial ports detected"** — Either no devices are plugged in or `pyserial`
 isn't installed. Try `pip install pyserial`.
@@ -236,3 +197,75 @@ where you click — they should match the source frame coordinates exactly.
 **Theme switching does nothing** — Check that `QSettings` is writable. On read-only
 filesystems (containers, etc.), settings won't persist but theme should still apply
 in-session.
+
+---
+
+## Getting started
+
+### Install
+
+Requires Python 3.9+.
+
+```bash
+pip install -r requirements.txt
+```
+
+### Run
+
+```bash
+python3 main.py
+```
+
+Default transport is **MAVLink** — you'll need to click Connect after
+choosing a port/baud in the connection panel.
+
+Optional flags:
+
+```bash
+# Auto-open a video file at startup
+python3 main.py --source path/to/video.mp4
+
+# Auto-open a camera (camera index)
+python3 main.py --source 0
+
+# Use a fake transport that simulates a "connected" drone for UI testing
+# (clicks generate fake replies, target loads pretend to succeed/fail)
+python3 main.py --fake
+
+# Use NullTransport (no link at all, completely offline)
+python3 main.py --null
+
+# Pre-fill the connection panel port (handy for SITL)
+python3 main.py --mavlink-port udp:127.0.0.1:14550
+```
+
+#### Connecting to a real drone
+- Plug the GCS-side telemetry radio into USB
+- In the connection panel, pick the port (often `/dev/ttyUSB0` on Linux,
+  `COMx` on Windows) and baud rate (`57600` for 57600-baud radios)
+- Click **Connect**. Within 5 seconds you should see "Transport connected"
+  in the log and the link indicator goes green
+
+#### Connecting to SITL
+- Run ArduPilot SITL with output forwarded to `udp:127.0.0.1:14550`
+- In the connection panel pick `udp:127.0.0.1:14550 (SITL)` from the
+  port dropdown
+- Click Connect
+
+### How To Use
+
+1. **Open a video source** — toolbar → "Open Video…" or "Open Camera 0"
+   (or wait for the capture-card video to come up if you have a real link)
+2. **Connect** — pick a serial port and baud rate, click Connect
+3. **Click in the video** — sends a CLICK command. Tracker should lock.
+4. **Ctrl+Click** — forces generic mode (skips COCO detection)
+5. **Load a target picture** — type filename (e.g. `red_car.jpg`) and click Load.
+   Drone reads the file from the targets directory configured in `config.py`.
+6. **Reset Track** — cancels current track
+7. **Arm Controller** — enables the autonomous IBVS+PNG controller. The
+   controller will only engage when (a) tracker is in TRACKING state AND
+   (b) ArduPilot is in GUIDED mode. Otherwise stays in STANDBY.
+8. **Record** — toggles disk recording on the GCS side (independent of
+   any drone-side recording)
+9. **ABORT** — emergency stop. Also disarms the controller. Drone falls
+   back to whatever ArduPilot does on GUIDED-stream-loss (usually LOITER).
